@@ -125,14 +125,14 @@ if(APPLE)
     set(GHOSTTY_VT_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}ghostty-vt${CMAKE_SHARED_LIBRARY_SUFFIX}")
     set(GHOSTTY_VT_SONAME "${CMAKE_SHARED_LIBRARY_PREFIX}ghostty-vt.${PROJECT_VERSION_MAJOR}${CMAKE_SHARED_LIBRARY_SUFFIX}")
     set(GHOSTTY_VT_REALNAME "${CMAKE_SHARED_LIBRARY_PREFIX}ghostty-vt.${PROJECT_VERSION}${CMAKE_SHARED_LIBRARY_SUFFIX}")
-elseif(WIN32)
+elseif(MSVC)
     set(GHOSTTY_VT_LIBNAME "ghostty-vt.dll")
     set(GHOSTTY_VT_REALNAME "ghostty-vt.dll")
     set(GHOSTTY_VT_IMPLIB "ghostty-vt.lib")
 else()
     set(GHOSTTY_VT_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}ghostty-vt${CMAKE_SHARED_LIBRARY_SUFFIX}")
-    set(GHOSTTY_VT_SONAME "${CMAKE_SHARED_LIBRARY_PREFIX}ghostty-vt${CMAKE_SHARED_LIBRARY_SUFFIX}.${PROJECT_VERSION_MAJOR}")
-    set(GHOSTTY_VT_REALNAME "${CMAKE_SHARED_LIBRARY_PREFIX}ghostty-vt${CMAKE_SHARED_LIBRARY_SUFFIX}.${PROJECT_VERSION}")
+    set(GHOSTTY_VT_SONAME "${CMAKE_SHARED_LIBRARY_PREFIX}ghostty-vt${CMAKE_SHARED_LIBRARY_SUFFIX}.a")
+    set(GHOSTTY_VT_REALNAME "${CMAKE_SHARED_LIBRARY_PREFIX}ghostty-vt${CMAKE_SHARED_LIBRARY_SUFFIX}.a")
 endif()
 
 if(WIN32)
@@ -144,7 +144,7 @@ endif()
 # Static library name.
 # On Windows, the static lib is named "ghostty-vt-static.lib" to avoid
 # colliding with the DLL import library "ghostty-vt.lib".
-if(WIN32)
+if(MSVC)
     set(GHOSTTY_VT_STATIC_REALNAME "ghostty-vt-static.lib")
 else()
     set(GHOSTTY_VT_STATIC_REALNAME "libghostty-vt.a")
@@ -212,12 +212,17 @@ set_target_properties(ghostty-vt-static PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${ZIG_OUT_DIR}/include"
     INTERFACE_COMPILE_DEFINITIONS "GHOSTTY_STATIC"
 )
+if(MINGWX)
+    set_target_properties(ghostty-vt-static PROPERTIES
+        OUTPUT_NAME "${GHOSTTY_VT_STATIC_LIBRARY}"
+    )
+endif()
 if(WIN32)
     # On Windows, the Zig standard library uses NT API functions
     # (NtClose, NtCreateSection, etc.) and kernel32 functions that
     # consumers must link when using the static library.
     set_target_properties(ghostty-vt-static PROPERTIES
-        INTERFACE_LINK_LIBRARIES "ntdll;kernel32"
+        INTERFACE_LINK_LIBRARIES "ntdll;version;kernel32"
     )
 endif()
 add_dependencies(ghostty-vt-static zig_build_lib_vt)
@@ -380,7 +385,7 @@ function(ghostty_vt_add_target)
     )
     if(_GVT_ZIG_TARGET MATCHES "windows")
         set_target_properties(${_static_target} PROPERTIES
-            INTERFACE_LINK_LIBRARIES "ntdll;kernel32"
+            INTERFACE_LINK_LIBRARIES "ntdll;version;kernel32"
         )
     endif()
     add_dependencies(${_static_target} ${_build_target})
